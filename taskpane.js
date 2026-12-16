@@ -32,28 +32,70 @@
     try { return decodeURIComponent(clean.substring(clean.lastIndexOf("/") + 1)); } catch (e) { return clean; }
   }
 
-  // ---------- sign-in (Nested App Authentication: uses the account already signed in to Word) ----------
-  async function token() {
-    if (!pca) {
-      pca = await msal.createNestablePublicClientApplication({
-        auth: { clientId: CFG.clientId, authority: "https://login.microsoftonline.com/" + CFG.tenantId }
-      });
-    }
-    const req = { scopes: CFG.scopes };
-    try {
-      const r = await pca.acquireTokenSilent(req);
-      who = (r.account && (r.account.name || r.account.username)) || who;
-      return r.accessToken;
-    } catch (e) {
-      const r = await pca.acquireTokenPopup(req);
-      who = (r.account && (r.account.name || r.account.username)) || who;
-      return r.accessToken;
-    }
+  // ---------- sign-in ----------
+  // 1) Word's own sign-in (Nested App Authentication) where Word offers it - no windows, no clicks.
+  // 2) Otherwise Office's sign-in window (auth.html), opened only when someone clicks "Sign in".
+  let tok = null, tokExp = 0, mode = "";
+  class NeedSignIn extends Error {}
+
+  function naaSupported() {
+    try { return Office.context.requirements.isSetSupported("NestedAppAuth", "1.1"); } catch (e) { return false; }
   }
 
+  function dialogSignIn() {
+    return new Promise((resolve, reject) => {
+      const url = location.origin + location.pathname.replace(/taskpane\.html$/, "auth.html");
+      Office.context.ui.displayDialogAsync(url, { height: 60, width: 30, displayInIframe: false }, (res) => {
+        if (res.status !== Office.AsyncResultStatus.Succeeded) {
+          reject(new Error("Couldn't open the sign-in window (" + (res.error && res.error.message) + ")"));
+          return;
+        }
+        const d = res.value;
+        d.addEventHandler(Office.EventType.DialogMessageReceived, (a) => {
+          d.close();
+          let m = {};
+          try { m = JSON.parse(a.message); } catch (e) { m = { ok: false, error: "unreadable reply" }; }
+          if (m.ok) resolve(m); else reject(new Error("Sign-in failed: " + m.error));
+        });
+        d.addEventHandler(Office.EventType.DialogEventReceived, () => reject(new Error("Sign-in window was closed")));
+      });
+    });
+  }
+
+  async function token(interactive) {
+    if (tok && Date.now() < tokExp - 120000) return tok;
+    if (mode === "naa") {
+      try {
+        if (!pca) {
+          pca = await msal.createNestablePublicClientApplication({
+            auth: { clientId: CFG.clientId, authority: "https://login.microsoftonline.com/" + CFG.tenantId }
+          });
+        }
+        let r;
+        try { r = await pca.acquireTokenSilent({ scopes: CFG.scopes }); }
+        catch (e) {
+          if (!interactive) throw new NeedSignIn("Word sign-in needs a click: " + (e.errorCode || e.message));
+          r = await pca.acquireTokenPopup({ scopes: CFG.scopes });
+        }
+        tok = r.accessToken; tokExp = r.expiresOn ? r.expiresOn.getTime() : Date.now() + 3000000;
+        who = (r.account && (r.account.name || r.account.username)) || who;
+        return tok;
+      } catch (e) {
+        if (e instanceof NeedSignIn) throw e;
+        mode = "dialog";          // Word's sign-in didn't work here - use the sign-in window instead
+        $("mode").textContent = "Sign-in: Office sign-in window (Word's own sign-in failed: " + (e.errorCode || e.message) + ")";
+      }
+    }
+    if (!interactive) throw new NeedSignIn("Click Sign in");
+    const m = await dialogSignIn();
+    tok = m.token; tokExp = m.exp; who = m.name || who;
+    return tok;
+  }
+
+  let interactiveNow = false;
   async function graph(path, opts) {
     opts = opts || {};
-    const t = await token();
+    const t = await token(interactiveNow);
     const headers = Object.assign({ Authorization: "Bearer " + t, Accept: "application/json" }, opts.headers || {});
     const r = await fetch(path.startsWith("http") ? path : GRAPH + path, Object.assign({}, opts, { headers }));
     if (!r.ok) {
@@ -148,6 +190,7 @@
   async function tick(manual) {
     if (busy) return;
     busy = true;
+    interactiveNow = !!manual;
     $("check").disabled = true;
     try {
       const items = await waitingItems();
@@ -168,8 +211,15 @@
           new Date().toLocaleTimeString("en-AU", { hour: "2-digit", minute: "2-digit" }) + ".");
       }
     } catch (e) {
-      setState("bad", "Problem: " + (e.message || e) + " - will try again in a minute.");
+      if (e instanceof NeedSignIn) {
+        setState("wait", "Sign in needed - click Sign in (once; Word may ask again about every hour if it can't sign in by itself).");
+        $("check").textContent = "Sign in";
+      } else {
+        setState("bad", "Problem: " + (e.message || e) + " - will try again in a minute.");
+      }
     } finally {
+      interactiveNow = false;
+      if (tok && Date.now() < tokExp) $("check").textContent = "Check now";
       busy = false;
       $("check").disabled = false;
     }
@@ -188,7 +238,10 @@
 
   Office.onReady((info) => {
     $("ver").textContent = "v" + CFG.version;
+    if (!info.host) { setState("", "This page is part of the Social Schedule Word add-in - open it from Word."); return; }
     if (info.host !== Office.HostType.Word) { setState("bad", "This add-in only works in Word."); return; }
+    mode = naaSupported() ? "naa" : "dialog";
+    $("mode").textContent = mode === "naa" ? "Sign-in: Word's own (no clicks needed)" : "Sign-in: Office sign-in window (click Sign in when asked)";
     if (!Office.context.requirements.isSetSupported("WordApi", "1.3")) { setState("bad", "This version of Word is too old for the add-in."); return; }
     if (/PASTE-CLIENT-ID/.test(CFG.clientId)) { setState("bad", "Not set up yet (client ID missing in config.js)."); return; }
     docName = fileName(Office.context.document.url);

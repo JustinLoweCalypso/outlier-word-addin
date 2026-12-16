@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Social Schedule – sign in</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="msal-browser.min.js"></script>
+<script src="config.js"></script>
+<style>body{font:14px "Segoe UI",system-ui,sans-serif;padding:1.2rem;color:#1f2328}</style>
+</head>
+<body>
+<p id="msg">Signing in to Microsoft 365…</p>
+<script>
+/* Sign-in window for the Social Schedule add-in (Office dialog). Used when Word doesn't offer its own sign-in.
+   Signs in with Microsoft (MSAL redirect), then hands the access token back to the panel and closes. */
+(function () {
+  const CFG = window.OUTLIER_CFG;
+  function send(obj) {
+    try { Office.context.ui.messageParent(JSON.stringify(obj)); }
+    catch (e) { document.getElementById("msg").textContent = "Signed in. You can close this window."; }
+  }
+  Office.onReady(async function () {
+    try {
+      const pca = await msal.createStandardPublicClientApplication({
+        auth: { clientId: CFG.clientId, authority: "https://login.microsoftonline.com/" + CFG.tenantId,
+                redirectUri: location.origin + location.pathname },
+        cache: { cacheLocation: "localStorage" }
+      });
+      let r = await pca.handleRedirectPromise();
+      if (!r) {
+        const acc = pca.getAllAccounts()[0];
+        if (acc) { try { r = await pca.acquireTokenSilent({ scopes: CFG.scopes, account: acc }); } catch (e) { r = null; } }
+      }
+      if (!r) { await pca.acquireTokenRedirect({ scopes: CFG.scopes }); return; }
+      send({ ok: true, token: r.accessToken, exp: r.expiresOn ? r.expiresOn.getTime() : Date.now() + 3000000,
+             name: (r.account && (r.account.name || r.account.username)) || "" });
+    } catch (e) {
+      send({ ok: false, error: String((e && (e.errorCode || e.message)) || e) });
+    }
+  });
+})();
+</script>
+</body>
+</html>

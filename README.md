@@ -11,3 +11,4 @@ Writes the Social Schedule app's automatic notes (Scheduled / Posted, Q for SY, 
 Files: `manifest.xml`, `taskpane.html/.js/.css`, `commands.html`, `config.js`, `assets/` icons.
 
 Version history: 1.0.0 (16 Dec 2026) - first version. 1.0.1 - client ID of Entra app "Outlier Word Add-in" (e4d408bd-ad34-4156-a6f8-a6815bfba587).
+1.1.0 - sign-in: Word's own sign-in where available, otherwise Office's sign-in window (auth.html) opened on a click (Firefox blocked the old pop-up); never opens windows by itself.
