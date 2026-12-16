@@ -71,12 +71,9 @@
             auth: { clientId: CFG.clientId, authority: "https://login.microsoftonline.com/" + CFG.tenantId }
           });
         }
-        let r;
-        try { r = await pca.acquireTokenSilent({ scopes: CFG.scopes }); }
-        catch (e) {
-          if (!interactive) throw new NeedSignIn("Word sign-in needs a click: " + (e.errorCode || e.message));
-          r = await pca.acquireTokenPopup({ scopes: CFG.scopes });
-        }
+        // v1.1.1: silent only - if Word can't sign in by itself, use Office's sign-in window
+        // (in Firefox, Word says it supports its own sign-in but MSAL then falls back to a blocked pop-up)
+        const r = await pca.acquireTokenSilent({ scopes: CFG.scopes });
         tok = r.accessToken; tokExp = r.expiresOn ? r.expiresOn.getTime() : Date.now() + 3000000;
         who = (r.account && (r.account.name || r.account.username)) || who;
         return tok;
