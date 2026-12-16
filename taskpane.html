@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Schedule</title>
+<script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+<script src="msal-browser.min.js"></script>
+<script src="config.js"></script>
+<link rel="stylesheet" href="taskpane.css">
+</head>
+<body>
+<header><strong>Social Schedule</strong> <span id="ver" class="muted"></span></header>
+<main>
+  <p id="doc" class="muted">Starting…</p>
+  <div id="state" class="state">Starting…</div>
+  <p class="muted" id="who"></p>
+  <button id="check" disabled>Check now</button>
+  <h3>Done in this doc</h3>
+  <ul id="log"><li class="muted">Nothing yet.</li></ul>
+  <p class="muted small">This panel writes the Social Schedule app's notes (Scheduled / Posted, questions for Sue, Sue's replies) and green dates into this doc while it is open, about once a minute. Sue's own text is never changed. Leave it open; close it any time.</p>
+</main>
+<script src="taskpane.js"></script>
+</body>
+</html>

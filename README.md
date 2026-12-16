@@ -1,0 +1,13 @@
+# Social Schedule – Word add-in (Outlier Comms)
+
+Writes the Social Schedule app's automatic notes (Scheduled / Posted, Q for SY, SY reply) and green dates into a Word schedule **while it is open**. When a doc is open, SharePoint locks it and the server can't write; the server puts those items in the SharePoint list **Word Pending Notes**, and this add-in writes them through Word as the signed-in person, then marks them Done.
+
+- Hosted on GitHub Pages: https://justinlowecalypso.github.io/outlier-word-addin/
+- These files contain **no data, passwords or keys**. The client ID, tenant ID and site ID in `config.js` are identifiers, not secrets.
+- Sign-in: Microsoft's Nested App Authentication (`msal-browser.min.js`, v5.31.2), using the account already signed in to Word. Graph scopes (delegated): `Sites.Selected` (granted on the Outlier Comms site only) and `User.Read`.
+- Works in Word on the web, Windows and Mac (current Microsoft 365).
+- Deployment: Microsoft 365 admin centre > Settings > Integrated apps > Upload custom apps > `manifest.xml`, assigned to Sue and Justin.
+
+Files: `manifest.xml`, `taskpane.html/.js/.css`, `commands.html`, `config.js`, `assets/` icons.
+
+Version history: 1.0.0 (16 Dec 2026) - first version.

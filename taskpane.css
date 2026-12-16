@@ -1,0 +1,12 @@
+body{margin:0;font:14px/1.4 "Segoe UI",system-ui,sans-serif;color:#1f2328;background:#fff}
+header{background:#a4262c;color:#fff;padding:.6rem .8rem}
+header .muted{color:#f3d3d4}
+main{padding:.6rem .8rem}
+.muted{color:#646b73}.small{font-size:12px}
+.state{border-radius:8px;padding:.55rem .7rem;background:#eef0f2;margin:.4rem 0}
+.state.ok{background:#e7f5ea;color:#1f5c2e}.state.wait{background:#fff6e0;color:#6b4a00}.state.bad{background:#fde7e7;color:#8a1f1f}
+button{font:inherit;padding:.45rem .8rem;border-radius:6px;border:0;background:#a4262c;color:#fff;cursor:pointer}
+button:disabled{background:#c9ccd0;cursor:default}
+h3{font-size:12px;text-transform:uppercase;color:#646b73;margin:1rem 0 .3rem}
+ul{padding-left:1.1rem;margin:0}li{margin-bottom:.3rem}
+li.skip{color:#8a5a00}
