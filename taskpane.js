@@ -159,10 +159,12 @@
       if (rn > table.rowCount) return ["Skipped", "Row " + rn + " not found (the table has " + table.rowCount + " rows)"];
       const body = table.getCell(rn - 1, 0).body;
       const paras = body.paragraphs;
-      paras.load("items/text");
+      paras.load("items/text,items/font/strikeThrough,items/font/doubleStrikeThrough");
       body.load("text");
       await ctx.sync();
-      const first = paras.items.find((p) => p.text.trim());
+      // v1.2.3: the date line is the first one that isn't struck through (an old date kept for history)
+      const first = paras.items.find((p) => p.text.trim() && p.font.strikeThrough !== true && p.font.doubleStrikeThrough !== true)
+        || paras.items.find((p) => p.text.trim());
       if (item.DateLine && (!first || norm(first.text) !== norm(item.DateLine))) {
         return ["Skipped", "Row " + rn + "'s date is now \"" + (first ? first.text.trim() : "") + "\", expected \"" + item.DateLine + "\" - the app will re-check"];
       }
