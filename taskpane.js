@@ -123,7 +123,13 @@
         // notes and green dates first; new rows last and bottom-up, so adding rows doesn't shift the others
         const ra = (a.RowCells || "").trim() ? 1 : 0, rb = (b.RowCells || "").trim() ? 1 : 0;
         if (ra !== rb) return ra - rb;
-        if (ra) return (b.TableNo - a.TableNo) || (b.RowNo - a.RowNo);
+        if (ra) {
+          // bottom-up; several rows next to the same row: after it -> latest date first, before it -> earliest first,
+          // so they end up in date order (v1.2.2)
+          const sa = JSON.parse(a.RowCells), sb = JSON.parse(b.RowCells);
+          const byDate = (sa.date || "").localeCompare(sb.date || "");
+          return (b.TableNo - a.TableNo) || (b.RowNo - a.RowNo) || (sa.before ? byDate : -byDate);
+        }
         return (a.TableNo - b.TableNo) || (a.RowNo - b.RowNo) || (a.MakeGreen ? -1 : 1);
       });
   }

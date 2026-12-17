@@ -15,3 +15,4 @@ Version history: 1.0.0 (16 Dec 2026) - first version. 1.0.1 - client ID of Entra
 1.1.1 - Word's own sign-in is used only silently; anything needing a click goes to Office's sign-in window (first click in Firefox opened the panel page in a pop-up).
 1.2.0 - adds a row for a post made in the app (RowCells items): next to the right row, copying its font, plus the spacer row; never copies the green.
 1.2.1 - script/style links carry ?v=<version> so desktop Word fetches new files when the version changes (it kept serving its cached v1.1.1). When releasing: bump the ?v= in taskpane.html and auth.html along with config.js.
+1.2.2 - several new rows next to the same row are added in date order (uses the row date the app sends from v0.9.5).

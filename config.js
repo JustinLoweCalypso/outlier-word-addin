@@ -1,6 +1,6 @@
 // Social Schedule Word add-in - settings. Nothing in here is secret (IDs only, no passwords or keys).
 window.OUTLIER_CFG = {
-  version: "1.2.1",
+  version: "1.2.2",
   // Entra app registration "Outlier Word Add-in" > Overview > Application (client) ID
   clientId: "e4d408bd-ad34-4156-a6f8-a6815bfba587",
   tenantId: "37b27ba9-89a4-44da-8127-c8a6a4fda716",
