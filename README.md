@@ -16,3 +16,4 @@ Version history: 1.0.0 (16 Dec 2026) - first version. 1.0.1 - client ID of Entra
 1.2.0 - adds a row for a post made in the app (RowCells items): next to the right row, copying its font, plus the spacer row; never copies the green.
 1.2.1 - script/style links carry ?v=<version> so desktop Word fetches new files when the version changes (it kept serving its cached v1.1.1). When releasing: bump the ?v= in taskpane.html and auth.html along with config.js.
 1.2.2 - several new rows next to the same row are added in date order (uses the row date the app sends from v0.9.5).
+Note: the v1.2.2 commit (4382be4, 17 Dec) was pushed with the message 'v0.9.6 – Post and Review numbers shown...' by mistake; its content is v1.2.2. Tagged v1.2.2.
