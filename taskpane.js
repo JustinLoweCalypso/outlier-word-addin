@@ -119,7 +119,13 @@
       encodeURIComponent("fields/NoteStatus eq 'Waiting' and fields/Title eq '" + name + "'");
     const j = await graph(url, { headers: { Prefer: "HonorNonIndexedQueriesWarningMayFailRandomly" } });
     return (j.value || []).map((it) => Object.assign({ id: it.id }, it.fields))
-      .sort((a, b) => (a.TableNo - b.TableNo) || (a.RowNo - b.RowNo) || (a.MakeGreen ? -1 : 1));
+      .sort((a, b) => {
+        // notes and green dates first; new rows last and bottom-up, so adding rows doesn't shift the others
+        const ra = (a.RowCells || "").trim() ? 1 : 0, rb = (b.RowCells || "").trim() ? 1 : 0;
+        if (ra !== rb) return ra - rb;
+        if (ra) return (b.TableNo - a.TableNo) || (b.RowNo - a.RowNo);
+        return (a.TableNo - b.TableNo) || (a.RowNo - b.RowNo) || (a.MakeGreen ? -1 : 1);
+      });
   }
 
   async function mark(item, status, result) {
@@ -154,6 +160,7 @@
       if (item.DateLine && (!first || norm(first.text) !== norm(item.DateLine))) {
         return ["Skipped", "Row " + rn + "'s date is now \"" + (first ? first.text.trim() : "") + "\", expected \"" + item.DateLine + "\" - the app will re-check"];
       }
+      if ((item.RowCells || "").trim()) return await addRow(ctx, table, rn, first, item);
       if (item.MakeGreen) {
         if (!first) return ["Skipped", "Empty date cell"];
         const rng = first.getRange("Content");
@@ -182,6 +189,50 @@
       await ctx.sync();
       return ["Done", "Added: " + text];
     });
+  }
+
+  // v1.2.0: add a row for a post made in the app, next to row rn (already checked: its date matches)
+  async function addRow(ctx, table, rn, anchorFirst, item) {
+    const spec = JSON.parse(item.RowCells);
+    const lines = spec.cells || [];
+    const dateLine = (lines[0] && lines[0][0]) || "";
+    const rows = table.rows;
+    rows.load("items/values,items/cellCount");
+    await ctx.sync();
+    // already there? (a row the app added earlier for the same date)
+    for (const r of rows.items) {
+      const c0 = (r.values && r.values[0] && r.values[0][0]) || "";
+      if (/\(auto\):\s*added in the app/i.test(c0) && norm(c0).startsWith(norm(dateLine))) return ["Done", "Row was already there: " + dateLine];
+    }
+    const anchor = rows.items[rn - 1];
+    const ncols = anchor.cellCount;
+    const firstLines = [];
+    for (let i = 0; i < ncols; i++) firstLines.push((lines[i] && lines[i][0]) || "");
+    anchorFirst.font.load("name,size");
+    await ctx.sync();
+    let target = anchor, where = spec.before ? "Before" : "After";
+    if (!spec.before && spec.spacer && rows.items[rn]) target = rows.items[rn];   // after the anchor's spacer row
+    const added = target.insertRows(where, 1, [firstLines]);
+    added.load("items");
+    await ctx.sync();
+    const newRow = added.items[0];
+    newRow.cells.load("items");
+    await ctx.sync();
+    for (let i = 0; i < newRow.cells.items.length; i++) {
+      const extra = (lines[i] || []).slice(1);
+      const body = newRow.cells.items[i].body;
+      for (const ln of extra) body.insertParagraph(ln, "End");
+    }
+    newRow.font.name = anchorFirst.font.name;
+    newRow.font.size = anchorFirst.font.size;
+    newRow.font.highlightColor = null;      // never copy Sue's green onto the new row
+    newRow.font.bold = false;
+    if (spec.spacer) {
+      const blanks = []; for (let i = 0; i < ncols; i++) blanks.push("");
+      newRow.insertRows("After", 1, [blanks]);
+    }
+    await ctx.sync();
+    return ["Done", "Row added: " + dateLine + " (made in the app)"];
   }
 
   async function tick(manual) {
